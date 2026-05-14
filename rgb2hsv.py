@@ -39,6 +39,14 @@ def cv2_to_ctk(cv2_img, max_w=PREVIEW_W, max_h=PREVIEW_H) -> ctk.CTkImage:
     pil_img = Image.fromarray(rgb)
     return ctk.CTkImage(light_image=pil_img, dark_image=pil_img, size=(new_w, new_h))
 
+def cv2_hsv_raw_to_ctk(hsv_img, max_w=PREVIEW_W, max_h=PREVIEW_H) -> ctk.CTkImage:
+    """Exibe array HSV sem nenhuma conversão — bytes brutos como RGB."""
+    h, w = hsv_img.shape[:2]
+    scale = min(max_w / w, max_h / h, 1.0)
+    new_w, new_h = int(w * scale), int(h * scale)
+    resized = cv2.resize(hsv_img, (new_w, new_h), interpolation=cv2.INTER_AREA)
+    pil_img = Image.fromarray(resized)
+    return ctk.CTkImage(light_image=pil_img, dark_image=pil_img, size=(new_w, new_h))
 
 
 # ─────────────────────────────────────────────
@@ -277,12 +285,11 @@ class RGBtoHSVApp(ctk.CTk):
 
 
         self.hsv_img = cv2.cvtColor(self.bgr_img, cv2.COLOR_BGR2HSV)
-        ctk_img      = cv2_to_ctk(self.hsv_img)
+        ctk_img      = cv2_hsv_raw_to_ctk(self.hsv_img)
 
         self.card_hsv.set_image(ctk_img, self.hsv_img.shape)
         self.btn_save.configure(state="normal")
         self._status("Conversao RGB -> HSV concluida com sucesso.")
-        self.lbl_info.configure(text="H: 0-179  |  S: 0-255  |  V: 0-255")
 
     def _save(self):
         if self.hsv_img is None:
@@ -303,7 +310,8 @@ class RGBtoHSVApp(ctk.CTk):
         if not save_path:
             return
 
-        cv2.imwrite(save_path, self.hsv_img)
+        img_pil2 = Image.fromarray(self.hsv_img)
+        img_pil2.save(save_path)
         self._status(f"Imagem HSV salva em: {save_path}")
         messagebox.showinfo("Salvo!", f"Imagem HSV salva com sucesso em:\n{save_path}")
 
